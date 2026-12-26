@@ -1,0 +1,1207 @@
+diff --git a/android/src-tauri/gen/android/app/build.gradle.kts b/android/src-tauri/gen/android/app/build.gradle.kts
+index 6aeccb6..7962ef2 100644
+--- a/android/src-tauri/gen/android/app/build.gradle.kts
++++ b/android/src-tauri/gen/android/app/build.gradle.kts
+@@ -19,7 +19,8 @@ android {
+     namespace = "com.ultron.phone"
+     defaultConfig {
+         manifestPlaceholders["usesCleartextTraffic"] = "false"
+-        applicationId = "com.ultron.phone"
++        // Personal RU variant installs beside the official app; never replaces its data.
++        applicationId = "com.ultron.phone.ru"
+         minSdk = 24
+         targetSdk = 37
+         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
+diff --git a/android/src-tauri/gen/android/app/src/main/res/values/strings.xml b/android/src-tauri/gen/android/app/src/main/res/values/strings.xml
+index f5c404b..871464d 100644
+--- a/android/src-tauri/gen/android/app/src/main/res/values/strings.xml
++++ b/android/src-tauri/gen/android/app/src/main/res/values/strings.xml
+@@ -1,6 +1,6 @@
+ <resources>
+-    <string name="app_name">"Ultron"</string>
+-    <string name="main_activity_title">"Ultron"</string>
+-    <string name="pilot_name">Ultron Pilot</string>
+-    <string name="pilot_about">Lets Ultron read the screen, tap and type for you, only while it does something you asked for in Ultron. The words on the screen then go to the AI you chose. It asks before sending, buying or deleting, never types passwords, and stays out of banking apps. Stop it with the STOP button.</string>
+-</resources>
+\ No newline at end of file
++    <string name="app_name">Ultron RU</string>
++    <string name="main_activity_title">Ultron RU</string>
++    <string name="pilot_name">Ultron RU Pilot</string>
++    <string name="pilot_about">Разрешает Ultron читать экран, нажимать и вводить текст только во время выполнения порученной задачи. Текст экрана передаётся выбранному ИИ. Перед отправкой, покупкой или удалением запрашивается подтверждение. Ultron не вводит пароли и не работает с банковскими приложениями. Остановить можно кнопкой STOP.</string>
++</resources>
+diff --git a/frontend/src/components/PhoneHud.tsx b/frontend/src/components/PhoneHud.tsx
+index c4e4309..89789ca 100644
+--- a/frontend/src/components/PhoneHud.tsx
++++ b/frontend/src/components/PhoneHud.tsx
+@@ -15,7 +15,7 @@ type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
+ type Line = { role: 'user' | 'ultron' | 'system'; text: string };
+ export type Sheet = 'chat' | 'activity' | 'pc';
+ 
+-const IDEAS = ['Plan my day', 'What’s in the news today?', 'Explain something new to me'];
++const IDEAS = ['Спланируй мой день', 'Какие новости сегодня?', 'Расскажи мне что-нибудь новое'];
+ 
+ /** Android's back button closes the top layer (settings, sheet, camera) before leaving the app. */
+ export function useBack(open: boolean, closeTop: () => void) {
+@@ -30,7 +30,7 @@ export function useBack(open: boolean, closeTop: () => void) {
+ 
+ function greeting(name: string) {
+   const h = new Date().getHours();
+-  return `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${name ? `, ${name}` : ''}`;
++  return `${h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'}${name ? `, ${name}` : ''}`;
+ }
+ 
+ const TEACH = 'Let me teach you to ';
+@@ -43,14 +43,14 @@ function Lessons({ onRun }: { onRun: (name: string) => void }) {
+   if (!list.length) return null;
+   return (
+     <div className="ph-lessons">
+-      <h3>Tasks you taught me</h3>
++      <h3>Задачи, которым ты меня научил</h3>
+       {list.map((l) => (
+         <details key={l.name}>
+           <summary>{l.name}</summary>
+           <ol>{l.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+           <div className="ph-give">
+-            <button onClick={() => onRun(l.name)}><Play size={16} aria-hidden /> Do it</button>
+-            <button onClick={() => window.confirm(`Forget “${l.name}”?`) && void unlearn(l.name).then(load)}><Trash2 size={16} aria-hidden /> Forget</button>
++            <button onClick={() => onRun(l.name)}><Play size={16} aria-hidden /> Выполнить</button>
++            <button onClick={() => window.confirm(`Forget “${l.name}”?`) && void unlearn(l.name).then(load)}><Trash2 size={16} aria-hidden /> Забыть</button>
+           </div>
+         </details>
+       ))}
+@@ -102,10 +102,10 @@ export function PhoneHud(p: {
+   const waiting = phase === 'thinking' && !(last?.role === 'ultron' && last.text);
+   const head = p.heard || (waiting ? asked : talked && reply ? reply : p.vision ? '' : greeting(p.callMe));
+   const size = head.length < 70 ? 'l' : head.length < 190 ? 'm' : 's';
+-  const state = { idle: 'Tap the core to talk', listening: 'Listening', thinking: p.local ? 'Thinking on this phone. The first answer takes the longest.' : 'Thinking', speaking: 'Speaking' }[phase];
++  const state = { idle: 'Нажми на сферу, чтобы говорить', listening: 'Слушаю', thinking: p.local ? 'Думаю на телефоне. Первый ответ занимает больше всего времени.' : 'Думаю', speaking: 'Говорю' }[phase];
+   const busy = phase === 'thinking' || phase === 'speaking';
+   const typed = !!p.draft.trim();
+-  const note = last?.role === 'system' ? last.text : p.waking ? 'The humanoid is loading. It needs the internet for that.' : '';
++  const note = last?.role === 'system' ? last.text : p.waking ? 'Гуманоид загружается. Для этого нужен интернет.' : '';
+ 
+   const submit = (e: FormEvent) => {
+     e.preventDefault();
+@@ -123,20 +123,20 @@ export function PhoneHud(p: {
+       <header className="ph-top">
+         <div className="ph-id">
+           <b>ULTRON</b>
+-          <span className={p.linked ? 'on' : ''}>{p.linked ? 'Linked to your PC' : 'Standalone'}</span>
++          <span className={p.linked ? 'on' : ''}>{p.linked ? 'Связь с компьютером' : 'Автономно'}</span>
+         </div>
+-        <button className="ph-ico" onClick={p.onLook} aria-label={p.look === 'orb' ? 'Show the humanoid' : 'Show the orb'}>
++        <button className="ph-ico" onClick={p.onLook} aria-label={p.look === 'orb' ? 'Показать гуманоида' : 'Показать сферу'}>
+           {p.look === 'orb' ? <PersonStanding size={22} /> : <Orbit size={22} />}
+         </button>
+-        <button className="ph-ico" onClick={() => p.onSheet('chat')} aria-label="Chat and activity">
++        <button className="ph-ico" onClick={() => p.onSheet('chat')} aria-label="Чат и активность">
+           <MessageSquareText size={22} />
+         </button>
+-        <button className={`ph-ico ${p.update ? 'ph-dot' : ''}`} onClick={p.onSettings} aria-label={p.update ? 'Settings, an update is ready' : 'Settings'}>
++        <button className={`ph-ico ${p.update ? 'ph-dot' : ''}`} onClick={p.onSettings} aria-label={p.update ? 'Настройки, доступно обновление' : 'Настройки'}>
+           <Settings2 size={22} />
+         </button>
+       </header>
+ 
+-      <button className="ph-core" onClick={p.onCore} aria-label={phase === 'idle' ? 'Start talking' : phase === 'listening' ? 'Stop listening' : 'Interrupt'}>
++      <button className="ph-core" onClick={p.onCore} aria-label={phase === 'idle' ? 'Начать разговор' : phase === 'listening' ? 'Остановить запись' : 'Прервать'}>
+         <svg viewBox="0 0 400 400" aria-hidden>
+           <circle cx="200" cy="200" r="190" strokeWidth="6" strokeDasharray="1 8.95" />
+           <circle cx="200" cy="200" r="176" strokeWidth="1.5" strokeDasharray="120 1000" className="arc" />
+@@ -154,26 +154,26 @@ export function PhoneHud(p: {
+ 
+       {!talked && !p.vision && (
+         <div className="ph-ideas">
+-          <button onClick={p.onVision}><Camera size={16} aria-hidden /> Ask about what you see</button>
+-          <button onClick={p.onPilot}><Crosshair size={16} aria-hidden /> Pilot: I use your phone for you</button>
+-          <button onClick={() => (p.onDraft(TEACH), document.getElementById('ph-input')?.focus())}><GraduationCap size={16} aria-hidden /> Teach me a task</button>
++          <button onClick={p.onVision}><Camera size={16} aria-hidden /> Спросить о том, что видишь</button>
++          <button onClick={p.onPilot}><Crosshair size={16} aria-hidden /> Pilot: управление телефоном</button>
++          <button onClick={() => (p.onDraft(TEACH), document.getElementById('ph-input')?.focus())}><GraduationCap size={16} aria-hidden /> Научить задаче</button>
+           {IDEAS.map((i) => <button key={i} onClick={() => p.onAsk(i)}>{i}</button>)}
+         </div>
+       )}
+ 
+       <form className={`ph-dock ph-dock-${phase}`} onSubmit={submit}>
+-        <button type="button" className={`ph-ico ${p.vision ? 'on' : ''}`} onClick={p.onVision} aria-pressed={p.vision} aria-label={p.vision ? 'Close the camera' : 'Open the camera'}>
++        <button type="button" className={`ph-ico ${p.vision ? 'on' : ''}`} onClick={p.onVision} aria-pressed={p.vision} aria-label={p.vision ? 'Закрыть камеру' : 'Открыть камеру'}>
+           <Camera size={22} />
+         </button>
+-        <button type="button" className={`ph-ico ${p.pilot ? 'on' : ''}`} onClick={p.onPilot} aria-pressed={p.pilot} aria-label={p.pilot ? 'Switch Pilot off' : 'Switch Pilot on'}>
++        <button type="button" className={`ph-ico ${p.pilot ? 'on' : ''}`} onClick={p.onPilot} aria-pressed={p.pilot} aria-label={p.pilot ? 'Выключить Pilot' : 'Включить Pilot'}>
+           <Crosshair size={22} />
+         </button>
+-        <label className="sr-only" htmlFor="ph-input">Message Ultron</label>
+-        <input id="ph-input" value={p.draft} onChange={(e) => p.onDraft(e.target.value)} placeholder={p.pilot ? 'What should I do?' : p.vision ? 'Ask about this' : 'Ask Ultron'} autoComplete="off" enterKeyHint="send" />
++        <label className="sr-only" htmlFor="ph-input">Сообщение Ultron</label>
++        <input id="ph-input" value={p.draft} onChange={(e) => p.onDraft(e.target.value)} placeholder={p.pilot ? 'Что сделать?' : p.vision ? 'Спроси об этом' : 'Спроси Ultron'} autoComplete="off" enterKeyHint="send" />
+         {typed ? (
+-          <button type="submit" className="ph-go" aria-label="Send"><ArrowUp size={24} /></button>
++          <button type="submit" className="ph-go" aria-label="Отправить"><ArrowUp size={24} /></button>
+         ) : (
+-          <button type="button" className="ph-go" onClick={p.onCore} aria-label={busy ? 'Stop' : phase === 'listening' ? 'Stop listening' : 'Talk'}>
++          <button type="button" className="ph-go" onClick={p.onCore} aria-label={busy ? 'Остановить' : phase === 'listening' ? 'Остановить запись' : 'Говорить'}>
+             {busy ? <Square size={18} fill="currentColor" /> : phase === 'listening' ? <span className="ph-bars" aria-hidden><i /><i /><i /><i /></span> : <Mic size={24} />}
+           </button>
+         )}
+@@ -181,23 +181,23 @@ export function PhoneHud(p: {
+ 
+       {p.sheet && (
+         <div className="ph-scrim" onClick={() => p.onSheet(null)}>
+-          <section className="ph-sheet" role="dialog" aria-label="Chat and activity" onClick={(e) => e.stopPropagation()}>
++          <section className="ph-sheet" role="dialog" aria-label="Чат и активность" onClick={(e) => e.stopPropagation()}>
+             <header>
+               <div className="ph-tabs" role="tablist">
+                 {(['chat', 'activity', 'pc'] as const).map((t) => (
+                   <button key={t} role="tab" aria-selected={p.sheet === t} onClick={() => p.onSheet(t)}>
+-                    {{ chat: 'Chat', activity: 'Activity', pc: 'My PC' }[t]}
++                    {{ chat: 'Чат', activity: 'Активность', pc: 'Мой компьютер' }[t]}
+                   </button>
+                 ))}
+               </div>
+-              <button className="ph-ico" onClick={() => p.onSheet(null)} aria-label="Close"><X size={22} /></button>
++              <button className="ph-ico" onClick={() => p.onSheet(null)} aria-label="Закрыть"><X size={22} /></button>
+             </header>
+             <div className="ph-body" ref={chatRef} role="tabpanel">
+               {p.sheet === 'chat' &&
+                 (log.length ? (
+                   log.map((l, i) => <p key={i} className={`ph-msg ph-${l.role}`}>{l.text || '···'}</p>)
+                 ) : (
+-                  <p className="ph-empty">Your chats with Ultron show up here.</p>
++                  <p className="ph-empty">Здесь будет история общения с Ultron.</p>
+                 ))}
+               {p.sheet === 'activity' && p.activity}
+               {p.sheet === 'pc' && p.pc}
+@@ -210,26 +210,26 @@ export function PhoneHud(p: {
+         <div className="ph-scrim" onClick={() => p.onPilotCard('close')}>
+           <section className="ph-sheet ph-pilot" role="dialog" aria-label="Pilot" onClick={(e) => e.stopPropagation()}>
+             <header>
+-              <h2>Pilot is a premium feature. You get it free.</h2>
+-              <button className="ph-ico" onClick={() => p.onPilotCard('close')} aria-label="Close"><X size={22} /></button>
++              <h2>Pilot — премиум-функция, доступная бесплатно.</h2>
++              <button className="ph-ico" onClick={() => p.onPilotCard('close')} aria-label="Закрыть"><X size={22} /></button>
+             </header>
+-            <p>One person builds this. If it helps you, please give something back: a star costs nothing, a chai is ₹50, a coffee ₹200.</p>
++            <p>Проект развивает один человек. Если он помогает, можно бесплатно поставить звезду или поддержать автора пожертвованием.</p>
+             <div className="ph-give">
+-              <button onClick={() => void openKeyPage('star')}>⭐ Give a star</button>
+-              <button onClick={() => p.onPilotCard('coffee')}>☕ Chai or coffee</button>
++              <button onClick={() => void openKeyPage('star')}>⭐ Поставить звезду</button>
++              <button onClick={() => p.onPilotCard('coffee')}>☕ Поддержать автора</button>
+             </div>
+             {p.pilotCard === 'old' ? (
+-              <p>Pilot needs Android 11 or newer.</p>
++              <p>Для Pilot нужен Android 11 или новее.</p>
+             ) : p.pilotCard === 'off' ? (
+               <>
+-                <p>First, allow it once: in Android’s Accessibility settings, open <b>Ultron Pilot</b> and switch it on. Then tap Pilot here again.</p>
+-                <p className="ph-fine">Is it greyed out? Open Ultron’s App info in Android settings, tap the three dots, then “Allow restricted settings”.</p>
+-                <button className="ph-start" onClick={() => (p.onPilotCard('close'), void allowPilot())}>Open Android settings</button>
++                <p>Сначала разреши управление: открой <b>Ultron Pilot</b> в специальных возможностях Android и включи его. Затем снова нажми Pilot здесь.</p>
++                <p className="ph-fine">Если системный переключатель недоступен, проверь сообщение Android о причине. Не меняй защитные настройки без понимания риска.</p>
++                <button className="ph-start" onClick={() => (p.onPilotCard('close'), void allowPilot())}>Открыть настройки Android</button>
+               </>
+             ) : (
+               <>
+-                <p className="ph-fine">Pilot sends the words on your screen to the AI you chose. It asks before it sends, buys or deletes, never types passwords, and stays out of banking apps. Stop it with STOP.</p>
+-                <button className="ph-start" onClick={() => p.onPilotCard('start')}>Start Pilot</button>
++                <p className="ph-fine">Pilot отправляет текст экрана выбранному ИИ. Он спрашивает перед отправкой, покупкой и удалением, не вводит пароли и не работает с банковскими приложениями. Остановить можно кнопкой STOP.</p>
++                <button className="ph-start" onClick={() => p.onPilotCard('start')}>Запустить Pilot</button>
+                 <Lessons onRun={(name) => (p.onPilotCard('close'), p.onAsk(name))} />
+               </>
+             )}
+diff --git a/frontend/src/components/PhoneLink.test.tsx b/frontend/src/components/PhoneLink.test.tsx
+index 3002a98..13055c6 100644
+--- a/frontend/src/components/PhoneLink.test.tsx
++++ b/frontend/src/components/PhoneLink.test.tsx
+@@ -47,22 +47,22 @@ describe('Phone security UI', () => {
+     const withoutCopied = renderToStaticMarkup(
+       <PhoneLinkSettings link={base} linked={false} onChange={vi.fn()} onSave={vi.fn()} onScan={vi.fn()} onForget={vi.fn()} />,
+     );
+-    expect(withoutCopied).toContain('Without the PC: NVIDIA.');
+-    expect(withoutCopied).not.toContain('keys copied from your PC');
++    expect(withoutCopied).toContain('Без компьютера: NVIDIA.');
++    expect(withoutCopied).not.toContain('ключи скопированы с компьютера');
+ 
+     localStorage.setItem('ultron.phone.pckeys', JSON.stringify({ nvidia: 'pc-nv', paid_available: ['claude'] }));
+     const withCopied = renderToStaticMarkup(
+       <PhoneLinkSettings link={base} linked={false} onChange={vi.fn()} onSave={vi.fn()} onScan={vi.fn()} onForget={vi.fn()} />,
+     );
+-    expect(withCopied).toContain('keys copied from your PC');
++    expect(withCopied).toContain('ключи скопированы с компьютера');
+   });
+ 
+-  it('offers uncopied PC paid providers as Key on your PC, off without copying their secret yet', () => {
++  it('offers uncopied PC paid providers as Ключ на компьютере, выкл. without copying their secret yet', () => {
+     localStorage.setItem('ultron.phone.pckeys', JSON.stringify({ paid_available: ['claude'] }));
+     const html = renderToStaticMarkup(
+       <PhoneSetup link={loadLink()} step="key" onStep={vi.fn()} onSave={vi.fn()} onScan={vi.fn()} onClose={vi.fn()} />,
+     );
+-    expect(html).toContain('Key on your PC, off');
+-    expect(html).not.toContain('Key from your PC');
++    expect(html).toContain('Ключ на компьютере, выкл.');
++    expect(html).not.toContain('Ключ с компьютера');
+   });
+ });
+diff --git a/frontend/src/components/PhoneLink.tsx b/frontend/src/components/PhoneLink.tsx
+index f800036..bee308f 100644
+--- a/frontend/src/components/PhoneLink.tsx
++++ b/frontend/src/components/PhoneLink.tsx
+@@ -61,44 +61,44 @@ export function PhoneLinkSettings(p: {
+   };
+   return (
+     <>
+-      <div className="ph-tabs pl-mode" role="group" aria-label="How Ultron runs">
+-        <button aria-pressed={link.standalone} onClick={() => p.onSave({ ...link, standalone: true })}>Standalone</button>
+-        <button aria-pressed={!link.standalone} onClick={() => p.onSave({ ...link, standalone: false })}>Linked to my PC</button>
++      <div className="ph-tabs pl-mode" role="group" aria-label="Режим работы Ultron">
++        <button aria-pressed={link.standalone} onClick={() => p.onSave({ ...link, standalone: true })}>Автономно</button>
++        <button aria-pressed={!link.standalone} onClick={() => p.onSave({ ...link, standalone: false })}>Связь с компьютером</button>
+       </div>
+       {link.standalone ? (
+-        <p className="jv-hint">Ultron runs on this phone alone.</p>
++        <p className="jv-hint">Ultron работает только на телефоне.</p>
+       ) : (
+         <>
+           <p className="jv-hint" role="status">
+             {p.linked
+               ? `Linked to ${link.address.replace('https://', '')}. Same brain, tools and chat as your PC.`
+               : paired
+-                ? 'Your PC isn’t answering, so Ultron runs on this phone until it does.'
+-                : 'On your PC, open Ultron, then Settings, Phone, Pair my phone. Scan the code it shows.'}
++                ? 'Компьютер не отвечает. Пока Ultron работает на телефоне.'
++                : 'На компьютере открой Ultron → Настройки → Телефон → Подключить телефон. Отсканируй код.'}
+           </p>
+           <button className="jv-reset jv-go" onClick={p.onScan}>
+-            <ScanLine size={18} aria-hidden /> {paired ? 'Scan a new code' : 'Scan the QR code'}
++            <ScanLine size={18} aria-hidden /> {paired ? 'Сканировать новый код' : 'Сканировать QR-код'}
+           </button>
+           <details>
+-            <summary>Type it in instead</summary>
++            <summary>Ввести вручную</summary>
+             <label>
+-              PC address (Tailscale)
++              Адрес компьютера (Tailscale)
+               <input {...field('address')} placeholder="https://my-pc.tail1234.ts.net" autoCapitalize="none" />
+             </label>
+             <label>
+-              Pairing key (from the PC)
++              Ключ подключения (с компьютера)
+               <input type="password" {...field('key')} />
+             </label>
+-            <button className="jv-reset" onClick={saveManual}>Save and connect</button>
++            <button className="jv-reset" onClick={saveManual}>Сохранить и подключить</button>
+             {linkError && <p className="jv-hint" role="alert">{linkError}</p>}
+           </details>
+-          {paired && <button className="jv-reset" onClick={p.onForget}>Forget this PC and its AI keys</button>}
++          {paired && <button className="jv-reset" onClick={p.onForget}>Забыть компьютер и его ключи ИИ</button>}
+         </>
+       )}
+       <p className="jv-hint">
+         {clouds.length
+-          ? `Without the PC: ${clouds.join(', ')}${hasPcKeys ? ' (keys copied from your PC)' : ''}.`
+-          : 'Without the PC, Ultron needs a free AI key or Gemma on this phone.'}
++          ? `Без компьютера: ${clouds.join(', ')}${hasPcKeys ? ' (ключи скопированы с компьютера)' : ''}.`
++          : 'Без компьютера нужен бесплатный ключ ИИ или Gemma на телефоне.'}
+       </p>
+     </>
+   );
+@@ -113,22 +113,22 @@ export function OtherAi({ link, onChange, onSave }: { link: PhoneLink; onChange:
+   });
+   return (
+     <>
+-      <p className="jv-hint">For any AI service with an OpenAI-style address. Your key stays on this phone and goes only to that address.</p>
++      <p className="jv-hint">Для ИИ-сервиса с API формата OpenAI. Ключ хранится на телефоне и отправляется только на указанный адрес.</p>
+       <label>
+-        API key
++        Ключ API
+         <input type="password" {...field('cloudKey')} autoComplete="off" />
+       </label>
+       <label>
+-        Model
++        Модель
+         <input {...field('cloudModel')} autoCapitalize="none" />
+       </label>
+       <label>
+-        API address
++        Адрес API
+         <input {...field('cloudBase')} autoCapitalize="none" />
+       </label>
+-      <button className="jv-reset jv-go" onClick={() => (onSave(link), setSaved(true))}>Save</button>
++      <button className="jv-reset jv-go" onClick={() => (onSave(link), setSaved(true))}>Сохранить</button>
+       <p className="jv-hint" role="status">
+-        {saved ? 'Saved. ' : ''}It may cost you, so it stays off until you switch it on under AI and keys.
++        {saved ? 'Сохранено. ' : ''}Могут быть расходы, поэтому сервис выключен до явного включения в разделе «ИИ и ключи».
+       </p>
+     </>
+   );
+@@ -158,12 +158,12 @@ export function PhoneScan({ onLink, onExit }: { onLink: (l: { address: string; k
+           if (text) {
+             const l = readLinkCode(text);
+             if (l) return setFound(l);
+-            setNote('That isn’t an Ultron code. On your PC: Settings, Phone, Pair my phone.');
++            setNote('Это не код Ultron. На компьютере: Настройки → Телефон → Подключить телефон.');
+           }
+           await new Promise((r) => setTimeout(r, 250));
+         }
+       } catch (e) {
+-        if (!dead) setNote((e as Error).name === 'NotAllowedError' ? 'Ultron needs the camera. Allow it in Android Settings, Apps, Ultron, Permissions.' : 'The scanner didn’t start. Choose “Type it in instead”.');
++        if (!dead) setNote((e as Error).name === 'NotAllowedError' ? 'Для сканирования нужна камера. Разрешение находится в настройках Android → Приложения → Ultron.' : 'Сканер не запустился. Выбери «Ввести вручную».');
+       }
+     })();
+     return () => {
+@@ -178,13 +178,13 @@ export function PhoneScan({ onLink, onExit }: { onLink: (l: { address: string; k
+       <div className="pv-frame" aria-hidden><i /><i /><i /><i /></div>
+       <header className="pv-top">
+         <button className="ph-ico" onClick={onExit} aria-label="Close the scanner"><X size={24} /></button>
+-        <b>Scan your PC’s code</b>
++        <b>Сканировать код компьютера</b>
+       </header>
+       {found ? (
+         <section className="pl-ask" role="alertdialog" aria-label="Link this phone?">
+-          <h3>Link to this PC?</h3>
++          <h3>Подключиться к этому компьютеру?</h3>
+           <p>{found.address.replace('https://', '')}</p>
+-          <p>Ultron will use this PC’s brain and tools, share its chat, and copy its AI keys to this phone. Say yes only if it’s yours.</p>
++          <p>Ultron будет использовать ИИ и инструменты этого компьютера, общую историю чата и скопирует ключи ИИ на телефон. Подтверждай только свой компьютер.</p>
+           <button className="jv-reset jv-go" onClick={() => onLink(found)}>Yes, link it</button>
+           <button className="jv-reset" onClick={onExit}>No</button>
+         </section>
+diff --git a/frontend/src/components/PhoneSettings.test.tsx b/frontend/src/components/PhoneSettings.test.tsx
+index 1c64422..40002bd 100644
+--- a/frontend/src/components/PhoneSettings.test.tsx
++++ b/frontend/src/components/PhoneSettings.test.tsx
+@@ -31,31 +31,31 @@ beforeEach(() => {
+ it('lists every topic with its value now, About and help last', () => {
+   const menu = html('menu');
+   const names = [...menu.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]);
+-  expect(names).toEqual(['AI and keys', 'Your PC', 'Voice and language', 'Conversation', 'Look and theme', 'Support Ultron', 'About and help']);
+-  for (const now of ['Add a free key', 'Female, English (India)', 'Short replies, calls you sir', 'Neural orb, Ultron red', 'Version 1.0.6']) expect(menu).toContain(now);
++  expect(names).toEqual(['ИИ и ключи', 'Твой компьютер', 'Голос и язык', 'Общение', 'Внешний вид и тема', 'Поддержать Ultron', 'О приложении и помощь']);
++  for (const now of ['Добавь бесплатный ключ', 'Женский, Английский (Индия)', 'Краткие ответы, обращение: sir', 'Нейросфера, Ultron red', 'Версия 1.0.6']) expect(menu).toContain(now);
+ });
+ 
+ it('marks About and help when a new version is out', () => {
+   const update = { version: '1.0.6', url: '', sha256: '', mb: 38, news: [] } as unknown as Props['updates']['update'];
+-  expect(html('menu', { updates: { ...quiet, update } })).toContain('Version 1.0.6 is ready for you');
++  expect(html('menu', { updates: { ...quiet, update } })).toContain('Доступна версия 1.0.6');
+ });
+ 
+ it('keeps every setting reachable', () => {
+   const linked = { linked: true, adhd: false };
+   const on: [SettingsPage, string[], Partial<Props>?][] = [
+-    ['ai', ['OpenRouter', 'NVIDIA', 'Google', 'Claude', 'OpenAI', 'Gemma on this phone', 'Another AI']],
+-    ['gemma', ['Download (2.5 GB']],
+-    ['other', ['API key', 'Model', 'API address']],
+-    ['pc', ['Standalone', 'Linked to my PC']],
+-    ['pc', ['Your PC answers with'], linked],
+-    ['voice', ['Language you speak', 'Male', 'Female', 'Speaking speed', 'Say “Ultron” to start']],
+-    ['voice', ['Voice engine', 'Emma'], linked],
+-    ['talk', ['Replies', 'Ultron calls you', 'Who made it']],
+-    ['talk', ['ADHD mode'], linked],
+-    ['look', ['Neural orb', 'Web orb', 'Humanoid', 'aria-label="Violet"']],
+-    ['support', ['Supporter key', 'Support Ultron']],
+-    ['about', ['Check for updates', 'What’s new', 'What you can say', 'Report a problem', 'Privacy', 'Source code', 'Credits', 'Reset settings']],
+-    ['notes', NOTES.map((n) => `Version ${n.version}`)],
++    ['ai', ['OpenRouter', 'NVIDIA', 'Google', 'Claude', 'OpenAI', 'Gemma на телефоне', 'Другой ИИ']],
++    ['gemma', ['Скачать (2,5 ГБ']],
++    ['other', ['Ключ API', 'Модель', 'Адрес API']],
++    ['pc', ['Автономно', 'Связь с компьютером']],
++    ['pc', ['Модель на компьютере'], linked],
++    ['voice', ['Язык общения', 'Мужской', 'Женский', 'Скорость речи', 'Русский', 'Скажи «Ultron», чтобы начать']],
++    ['voice', ['Голосовой движок', 'Emma'], linked],
++    ['talk', ['Ответы', 'Как к тебе обращаться', 'Имя создателя']],
++    ['talk', ['Режим концентрации'], linked],
++    ['look', ['Нейросфера', 'Светящаяся сфера', 'Гуманоид', 'aria-label="Violet"']],
++    ['support', ['Ключ поддержки', 'Поддержать Ultron']],
++    ['about', ['Проверить обновления', 'Что нового', 'Примеры команд', 'Сообщить о проблеме', 'Конфиденциальность', 'Исходный код', 'Благодарности', 'Сбросить настройки']],
++    ['notes', NOTES.map((n) => `Версия ${n.version}`)],
+   ];
+   for (const [page, texts, more] of on) for (const t of texts) expect(html(page, more), page).toContain(t);
+   expect(html('talk')).not.toContain('ADHD');
+@@ -70,6 +70,6 @@ it('goes back one page at a time', () => {
+ 
+ it('tells what is new after an update', () => {
+   const card = renderToStaticMarkup(<WhatsNew notes={NOTES[0]} onClose={vi.fn()} />);
+-  expect(card).toContain(`What’s new in ${NOTES[0].version}`);
++  expect(card).toContain(`Что нового в ${NOTES[0].version}`);
+   for (const [name] of NOTES[0].items) expect(card).toContain(name);
+ });
+diff --git a/frontend/src/components/PhoneSettings.tsx b/frontend/src/components/PhoneSettings.tsx
+index 65e2029..14ecc42 100644
+--- a/frontend/src/components/PhoneSettings.tsx
++++ b/frontend/src/components/PhoneSettings.tsx
+@@ -11,7 +11,7 @@ import { UpdateRow, type UpdateState } from './PhoneUpdate';
+ 
+ /**
+  * Settings on the phone, laid out like Android's own: a short menu with the current value under
+- * each name, every topic on its own page, and "About and help" last. The PC keeps its drawer.
++ * each name, every topic on its own page, and "О приложении и помощь" last. The PC keeps its drawer.
+  */
+ export type SettingsPage = 'menu' | 'ai' | 'gemma' | 'other' | 'pc' | 'voice' | 'talk' | 'look' | 'support' | 'about' | 'help' | 'notes';
+ const PARENT: Partial<Record<SettingsPage, SettingsPage>> = { gemma: 'ai', other: 'ai', help: 'about', notes: 'about' };
+@@ -19,41 +19,42 @@ const PARENT: Partial<Record<SettingsPage, SettingsPage>> = { gemma: 'ai', other
+ export const pageBefore = (page: SettingsPage): SettingsPage | null => (page === 'menu' ? null : PARENT[page] ?? 'menu');
+ 
+ const TITLES: Record<SettingsPage, string> = {
+-  menu: 'Settings',
+-  ai: 'AI and keys',
+-  gemma: 'Gemma on this phone',
+-  other: 'Another AI',
+-  pc: 'Your PC',
+-  voice: 'Voice and language',
+-  talk: 'Conversation',
+-  look: 'Look and theme',
+-  support: 'Support Ultron',
+-  about: 'About and help',
+-  help: 'What you can say',
+-  notes: 'What’s new',
++  menu: 'Настройки',
++  ai: 'ИИ и ключи',
++  gemma: 'Gemma на телефоне',
++  other: 'Другой ИИ',
++  pc: 'Твой компьютер',
++  voice: 'Голос и язык',
++  talk: 'Общение',
++  look: 'Внешний вид и тема',
++  support: 'Поддержать Ultron',
++  about: 'О приложении и помощь',
++  help: 'Примеры команд',
++  notes: 'Что нового',
+ };
+ const LANGS: Record<Settings['lang'], string> = {
+-  'en-IN': 'English (India)',
+-  'en-GB': 'English (UK)',
+-  'en-US': 'English (US)',
+-  'hi-IN': 'Hindi',
++  'en-IN': 'Английский (Индия)',
++  'en-GB': 'Английский (Великобритания)',
++  'en-US': 'Английский (США)',
++  'hi-IN': 'Хинди',
+   'pt-BR': 'Português (Brasil)',
++  'ru-RU': 'Русский',
+ };
+ type LookId = Settings['orb'] | 'humanoid';
+ const LOOKS: [LookId, string, string][] = [
+-  ['neural', 'Neural orb', 'The red orb that reacts to everything. Ultron’s own'],
+-  ['classic', 'Web orb', 'A glowing web. Lighter, for older phones'],
+-  ['humanoid', 'Humanoid', 'The hologram, full screen'],
++  ['neural', 'Нейросфера', 'Фирменная красная сфера, реагирующая на события'],
++  ['classic', 'Светящаяся сфера', 'Облегчённый вариант для старых телефонов'],
++  ['humanoid', 'Гуманоид', 'Голограмма на весь экран'],
+ ];
+ const lookOf = (s: Settings): LookId => (s.look === 'humanoid' ? 'humanoid' : s.orb);
+ const HELP: [title: string, text: string, say?: string][] = [
+-  ['Talk to it', 'Tap the orb and speak, or type below.', 'What’s the weather in Pune?'],
+-  ['Quick commands', 'Alarms, timers, music, volume, calls and opening apps work at once, without an AI key.', 'Set a timer for 10 minutes'],
+-  ['Show it something', 'Tap the camera, point it at a menu, a plant or a page, and ask.', 'Translate this'],
+-  ['Let it use your apps', 'Tap the crosshair and say the task. Pilot asks before it posts, sends, buys or deletes, and STOP ends it.', 'Open the calculator and work out 5 plus 4'],
+-  ['Memory', 'It keeps what you tell it on this phone.', 'Remember that I park on level 3'],
+-  ['Change the look', 'Tap the figure at the top, or say it.', 'Humanoid mode'],
+-  ['With your PC', 'When it’s linked, your PC gets the commands. Add “on my phone” to do them here.', 'Set an alarm for 7 on my phone'],
++  ['Общайся с Ultron', 'Нажми на сферу и говори или введи текст.', 'What’s the weather in Pune?'],
++  ['Быстрые команды', 'Будильник, таймер, музыка, громкость, звонки и запуск приложений работают сразу, без ключа ИИ.', 'Set a timer for 10 minutes'],
++  ['Покажи ему что-нибудь', 'Нажми на камеру, направь её на меню, растение или страницу и задай вопрос.', 'Translate this'],
++  ['Управление приложениями', 'Нажми на прицел и озвучь задачу. Pilot запрашивает подтверждение перед публикацией, отправкой, покупкой или удалением. STOP завершает работу.', 'Open the calculator and work out 5 plus 4'],
++  ['Память', 'Ultron запоминает то, что ты ему сообщаешь, на телефоне.', 'Remember that I park on level 3'],
++  ['Изменить вид', 'Нажми на фигуру сверху или произнеси команду.', 'Humanoid mode'],
++  ['Подключение к компьютеру', 'При подключении команды выполняются на компьютере. Добавь «on my phone», чтобы выполнить их на телефоне.', 'Set an alarm for 7 on my phone'],
+ ];
+ 
+ type Props = {
+@@ -94,30 +95,30 @@ export function PhoneSettings(p: Props) {
+   const version = p.updates.mine.split('-')[0];
+   const found = p.updates.update?.version;
+   const male = s.kokoroVoice[1] === 'm';
+-  const voiceName = !p.linked || s.engine !== 'browser' ? (male ? 'Male' : 'Female') : 'Phone voice';
++  const voiceName = !p.linked || s.engine !== 'browser' ? (male ? 'Мужской' : 'Женский') : 'Голос телефона';
+ 
+   return (
+     <aside ref={body} className="jv-drawer ps" role="dialog" aria-modal="true" aria-labelledby="ps-title">
+       <style>{SETUP_CSS + CSS}</style>
+       <header className="ps-head">
+-        <button className="ph-ico" onClick={() => go(pageBefore(page))} aria-label={page === 'menu' ? 'Close settings' : 'Back'}><ArrowLeft size={24} /></button>
++        <button className="ph-ico" onClick={() => go(pageBefore(page))} aria-label={page === 'menu' ? 'Закрыть настройки' : 'Назад'}><ArrowLeft size={24} /></button>
+         <h2 id="ps-title" ref={title} tabIndex={-1}>{TITLES[page]}</h2>
+       </header>
+       <div className="ps-page" key={page}>
+         {page === 'menu' && (
+           <>
+             <Card>
+-              <Row icon={KeyRound} name="AI and keys" now={clouds.join(', ') || (gemma?.state === 'ready' ? 'Gemma on this phone' : 'Add a free key')} onClick={() => go('ai')} />
+-              <Row icon={Monitor} name="Your PC" now={link.standalone ? 'Not used' : p.linked ? 'Linked' : link.address && link.key ? 'Not answering' : 'Not linked yet'} onClick={() => go('pc')} />
++              <Row icon={KeyRound} name="ИИ и ключи" now={clouds.join(', ') || (gemma?.state === 'ready' ? 'Gemma на телефоне' : 'Добавь бесплатный ключ')} onClick={() => go('ai')} />
++              <Row icon={Monitor} name="Твой компьютер" now={link.standalone ? 'Не используется' : p.linked ? 'Подключён' : link.address && link.key ? 'Не отвечает' : 'Не подключён'} onClick={() => go('pc')} />
+             </Card>
+             <Card>
+-              <Row icon={AudioLines} name="Voice and language" now={`${voiceName}, ${LANGS[s.lang]}`} onClick={() => go('voice')} />
+-              <Row icon={MessageSquareText} name="Conversation" now={`${s.replyStyle === 'short' ? 'Short' : 'Detailed'} replies${s.callMe ? `, calls you ${s.callMe}` : ''}`} onClick={() => go('talk')} />
+-              <Row icon={Palette} name="Look and theme" now={`${LOOKS.find(([l]) => l === lookOf(s))?.[1]}, ${p.accents[s.accent].label}`} onClick={() => go('look')} />
++              <Row icon={AudioLines} name="Голос и язык" now={`${voiceName}, ${LANGS[s.lang]}`} onClick={() => go('voice')} />
++              <Row icon={MessageSquareText} name="Общение" now={`${s.replyStyle === 'short' ? 'Краткие' : 'Подробные'} ответы${s.callMe ? `, обращение: ${s.callMe}` : ''}`} onClick={() => go('talk')} />
++              <Row icon={Palette} name="Внешний вид и тема" now={`${LOOKS.find(([l]) => l === lookOf(s))?.[1]}, ${p.accents[s.accent].label}`} onClick={() => go('look')} />
+             </Card>
+             <Card>
+-              <Row icon={Heart} name="Support Ultron" now={p.supporter ? `Thank you, ${p.supporter.who}` : 'Ultron is free. Help keep it going'} onClick={() => go('support')} />
+-              <Row icon={CircleHelp} name="About and help" now={found ? `Version ${found} is ready for you` : `Version ${version}`} dot={!!found} onClick={() => go('about')} />
++              <Row icon={Heart} name="Поддержать Ultron" now={p.supporter ? `Спасибо, ${p.supporter.who}` : 'Ultron бесплатный. Поддержи развитие'} onClick={() => go('support')} />
++              <Row icon={CircleHelp} name="О приложении и помощь" now={found ? `Доступна версия ${found}` : `Версия ${version}`} dot={!!found} onClick={() => go('about')} />
+             </Card>
+           </>
+         )}
+@@ -126,8 +127,8 @@ export function PhoneSettings(p: Props) {
+           <>
+             <div className="pu ps-pu"><KeyStep link={link} onSave={p.onSave} /></div>
+             <Card>
+-              <Row name="Gemma on this phone" now={gemma?.state === 'ready' ? 'Ready, works without internet' : 'Private and free, no key. 2.5 GB'} onClick={() => go('gemma')} />
+-              <Row name="Another AI" now={link.cloudKey ? 'Key added' : 'Any service with an OpenAI-style address'} onClick={() => go('other')} />
++              <Row name="Gemma на телефоне" now={gemma?.state === 'ready' ? 'Готова, работает без интернета' : 'Приватно, бесплатно, без ключа. 2,5 ГБ'} onClick={() => go('gemma')} />
++              <Row name="Другой ИИ" now={link.cloudKey ? 'Ключ добавлен' : 'Сервис с API формата OpenAI'} onClick={() => go('other')} />
+             </Card>
+           </>
+         )}
+@@ -139,10 +140,10 @@ export function PhoneSettings(p: Props) {
+             <PhoneLinkSettings link={link} linked={p.linked} onChange={p.onLink} onSave={p.onSave} onScan={p.onScan} onForget={p.onForget} />
+             {p.linked && (
+               <label>
+-                Your PC answers with
++                Модель на компьютере
+                 <select value={s.model} onChange={(e) => update({ model: e.target.value as Settings['model'] })}>
+-                  <option value="ultron-free">Cloud first (fast, free)</option>
+-                  <option value="qwen3.5:2b">Its own AI only (private, slower)</option>
++                  <option value="ultron-free">Сначала облако (быстро, бесплатно)</option>
++                  <option value="qwen3.5:2b">Только локальный ИИ (приватно, медленнее)</option>
+                 </select>
+               </label>
+             )}
+@@ -152,64 +153,64 @@ export function PhoneSettings(p: Props) {
+         {page === 'voice' && (
+           <>
+             <label>
+-              Language you speak
++              Язык общения
+               <select value={s.lang} onChange={(e) => update({ lang: e.target.value as Settings['lang'] })}>
+                 {(Object.keys(LANGS) as Settings['lang'][]).map((l) => <option key={l} value={l}>{LANGS[l]}</option>)}
+               </select>
+             </label>
+             {p.linked && (
+               <label>
+-                Voice engine
++                Голосовой движок
+                 <select value={s.engine} onChange={(e) => update({ engine: e.target.value as Settings['engine'] })}>
+-                  <option value="ultron">Ultron (deep, metallic)</option>
+-                  <option value="browser">Phone voice (instant)</option>
+-                  <option value="kokoro">Kokoro (your PC, about 3 s per sentence)</option>
++                  <option value="ultron">Ultron (глубокий, металлический)</option>
++                  <option value="browser">Голос телефона (быстро)</option>
++                  <option value="kokoro">Kokoro (на компьютере, около 3 с на предложение)</option>
+                 </select>
+               </label>
+             )}
+             {!p.linked ? (
+-              <Pick name="Voice" now={male ? 'bm_george' : 'bf_emma'} from={[['bm_george', 'Male'], ['bf_emma', 'Female']]} onPick={(v) => update({ kokoroVoice: v })} />
++              <Pick name="Голос" now={male ? 'bm_george' : 'bf_emma'} from={[['bm_george', 'Мужской'], ['bf_emma', 'Женский']]} onPick={(v) => update({ kokoroVoice: v })} />
+             ) : s.engine === 'browser' ? (
+               <label>
+-                Voice
++                Голос
+                 <select value={s.browserVoice} onChange={(e) => update({ browserVoice: e.target.value })}>
+-                  <option value="">Auto (best British voice)</option>
+-                  {p.phoneVoices.filter((v) => /^en/i.test(v.lang)).map((v) => <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>)}
++                  <option value="">Авто (подходящий голос)</option>
++                  {p.phoneVoices.filter((v) => v.lang.toLowerCase().startsWith(s.lang.slice(0, 2).toLowerCase())).map((v) => <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>)}
+                 </select>
+               </label>
+             ) : (
+               <label>
+-                Voice
++                Голос
+                 <select value={s.kokoroVoice} onChange={(e) => update({ kokoroVoice: e.target.value })}>
+                   {p.pcVoices.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                 </select>
+               </label>
+             )}
+             <label>
+-              <span>Speaking speed <output>{s.rate.toFixed(2)}×</output></span>
++              <span>Скорость речи <output>{s.rate.toFixed(2)}×</output></span>
+               <input type="range" min="0.7" max="1.5" step="0.05" value={s.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
+             </label>
+             <Card>
+-              <Switch name="Say “Ultron” to start" now="Follow-ups within 30 seconds don’t need it" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
++              <Switch name="Скажи «Ultron», чтобы начать" now="В следующие 30 секунд повторять не нужно" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
+             </Card>
+           </>
+         )}
+ 
+         {page === 'talk' && (
+           <>
+-            <Pick name="Replies" now={s.replyStyle} from={[['short', 'Short'], ['detailed', 'Detailed']]} onPick={(v) => update({ replyStyle: v })} />
++            <Pick name="Ответы" now={s.replyStyle} from={[['short', 'Кратко'], ['detailed', 'Подробно']]} onPick={(v) => update({ replyStyle: v })} />
+             <label>
+-              Ultron calls you
++              Как к тебе обращаться
+               <input value={s.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder="sir" />
+             </label>
+             <label>
+-              Who made it, when someone asks
+-              <input value={s.creator} onChange={(e) => update({ creator: e.target.value })} placeholder="Your name" />
+-              <small>Stays on this phone.</small>
++              Имя создателя для ответа на вопрос
++              <input value={s.creator} onChange={(e) => update({ creator: e.target.value })} placeholder="Твоё имя" />
++              <small>Хранится на телефоне.</small>
+             </label>
+             {p.adhd !== null && (
+               <Card>
+-                <Switch name="ADHD mode" now="Short answers, the next step first, one step at a time. Kept on your PC" on={p.adhd} onFlip={p.onAdhd} />
++                <Switch name="Режим концентрации" now="Краткие ответы, по одному шагу. Настройка хранится на компьютере." on={p.adhd} onFlip={p.onAdhd} />
+               </Card>
+             )}
+           </>
+@@ -218,7 +219,7 @@ export function PhoneSettings(p: Props) {
+         {page === 'look' && (
+           <>
+             <fieldset>
+-              <legend>Your default look</legend>
++              <legend>Внешний вид по умолчанию</legend>
+               <Card>
+                 {LOOKS.map(([l, name, about]) => (
+                   <label key={l} className="ps-row">
+@@ -228,9 +229,9 @@ export function PhoneSettings(p: Props) {
+                 ))}
+               </Card>
+             </fieldset>
+-            <p className="jv-hint">Ultron opens with this one. Say “humanoid mode” or “orb mode”, or tap the figure at the top, to change it for now.</p>
++            <p className="jv-hint">Ultron будет открываться в этом виде. Для временного переключения нажми на фигуру сверху.</p>
+             <fieldset>
+-              <legend>Colour <output>{p.accents[s.accent].label}</output></legend>
++              <legend>Цвет <output>{p.accents[s.accent].label}</output></legend>
+               <div className="jv-swatches">
+                 {(Object.keys(p.accents) as Settings['accent'][]).map((k) => (
+                   <button key={k} className={s.accent === k ? 'on' : ''} style={{ '--sw': p.accents[k].c } as CSSProperties} onClick={() => update({ accent: k })} aria-label={p.accents[k].label} aria-pressed={s.accent === k} />
+@@ -246,10 +247,10 @@ export function PhoneSettings(p: Props) {
+           <>
+             <UpdateRow s={p.updates} />
+             <Card>
+-              <Row name="What’s new" now="What changed in each version" onClick={() => go('notes')} />
+-              <Row name="What you can say" now="Examples for everything Ultron does" onClick={() => go('help')} />
++              <Row name="Что нового" now="Изменения по версиям" onClick={() => go('notes')} />
++              <Row name="Примеры команд" now="Примеры возможностей Ultron" onClick={() => go('help')} />
+             </Card>
+-            <Links from={[['problem', 'Report a problem', 'Opens GitHub. Never post your AI keys'], ['privacy', 'Privacy', 'What leaves your phone, and where it goes'], ['star', 'Source code', 'Open source, by Nitish and contributors'], ['credits', 'Credits', 'The projects Pilot builds on']]} />
++            <Links from={[['problem', 'Сообщить о проблеме', 'Откроется GitHub. Не публикуй ключи ИИ'], ['privacy', 'Конфиденциальность', 'Какие данные передаются с телефона'], ['star', 'Исходный код', 'Открытый код Nitish и участников'], ['credits', 'Благодарности', 'Проекты, на которых основан Pilot']]} />
+             <Reset onReset={p.onReset} />
+           </>
+         )}
+@@ -268,11 +269,11 @@ export function PhoneSettings(p: Props) {
+           <>
+             {NOTES.map((n) => (
+               <section key={n.version} aria-labelledby={`v${n.version}`}>
+-                <h3 id={`v${n.version}`}>Version {n.version}{n.version === version && <small>You have this one</small>}</h3>
++                <h3 id={`v${n.version}`}>Версия {n.version}{n.version === version && <small>Установлена</small>}</h3>
+                 <Card><Changes notes={n} /></Card>
+               </section>
+             ))}
+-            <Links from={[['releases', 'All versions', 'On GitHub']]} />
++            <Links from={[['releases', 'Все версии', 'На GitHub']]} />
+           </>
+         )}
+       </div>
+@@ -286,9 +287,9 @@ export function WhatsNew({ notes, onClose }: { notes: Notes; onClose: () => void
+     <div className="ph-scrim up-over" onClick={onClose}>
+       <style>{CSS}</style>
+       <section className="ph-sheet ps-new" role="dialog" aria-modal="true" aria-labelledby="ps-new" onClick={(e) => e.stopPropagation()}>
+-        <h2 id="ps-new">What’s new in {notes.version}</h2>
+-        <div className="ps-scroll" tabIndex={0} role="group" aria-label="Changes"><Changes notes={notes} /></div>
+-        <button className="ph-start" autoFocus onClick={onClose}>Got it</button>
++        <h2 id="ps-new">Что нового в {notes.version}</h2>
++        <div className="ps-scroll" tabIndex={0} role="group" aria-label="Изменения"><Changes notes={notes} /></div>
++        <button className="ph-start" autoFocus onClick={onClose}>Понятно</button>
+       </section>
+     </div>
+   );
+@@ -345,15 +346,15 @@ function Reset({ onReset }: { onReset: () => void }) {
+   if (step !== 'ask')
+     return (
+       <>
+-        <button className="jv-reset" onClick={() => setStep('ask')}>Reset settings</button>
+-        {step && <p className="jv-hint" role="status">Done. Everything is back to how it came.</p>}
++        <button className="jv-reset" onClick={() => setStep('ask')}>Сбросить настройки</button>
++        {step && <p className="jv-hint" role="status">Готово. Исходные настройки восстановлены.</p>}
+       </>
+     );
+   return (
+-    <div className="ps-ask" role="alertdialog" aria-label="Reset settings?">
+-      <p>Voice, language, conversation, look and colour go back to how they came. Your AI keys, PC link and memory stay.</p>
+-      <button className="jv-reset jv-go" onClick={() => (onReset(), setStep('done'))}>Yes, reset</button>
+-      <button className="jv-reset" autoFocus onClick={() => setStep('')}>Cancel</button>
++    <div className="ps-ask" role="alertdialog" aria-label="Сбросить настройки?">
++      <p>Голос, язык, общение, вид и цвет вернутся к исходным. Ключи ИИ, связь с ПК и память сохранятся.</p>
++      <button className="jv-reset jv-go" onClick={() => (onReset(), setStep('done'))}>Да, сбросить</button>
++      <button className="jv-reset" autoFocus onClick={() => setStep('')}>Отмена</button>
+     </div>
+   );
+ }
+@@ -363,19 +364,19 @@ function Support({ supporter, onKey, onSupport }: { supporter: Props['supporter'
+   const [bad, setBad] = useState(false);
+   return (
+     <>
+-      <p className="jv-hint">Ultron is free and open source. A small tip pays for the time that goes into it.</p>
+-      <button className="jv-reset jv-go" onClick={onSupport}>Support Ultron</button>
++      <p className="jv-hint">Ultron бесплатен и открыт. Пожертвование поддерживает развитие.</p>
++      <button className="jv-reset jv-go" onClick={onSupport}>Поддержать Ultron</button>
+       {supporter ? (
+         <p className="jv-hint">Thank you, {supporter.who}. New features reach you first{supporter.exp < '2090' ? `, until ${supporter.exp}` : ''}.</p>
+       ) : (
+         <form onSubmit={(e) => (e.preventDefault(), void onKey(key).then((ok) => setBad(!ok)))}>
+           <label>
+-            Supporter key
++            Ключ поддержки
+             <input value={key} onChange={(e) => (setKey(e.target.value), setBad(false))} placeholder="PRO1...." spellCheck={false} autoCapitalize="none" />
+           </label>
+-          <button className="jv-reset" disabled={!key.trim()}>Add key</button>
++          <button className="jv-reset" disabled={!key.trim()}>Добавить ключ</button>
+           <p className="jv-hint" role="status">
+-            {bad ? 'That key is not valid, or it has run out.' : 'Supporters get new features about six weeks before everyone else. Everything else stays free.'}
++            {bad ? 'Ключ недействителен или просрочен.' : 'Поддержавшие проект получают новые функции примерно на шесть недель раньше. Остальное бесплатно.'}
+           </p>
+         </form>
+       )}
+diff --git a/frontend/src/components/PhoneSetup.tsx b/frontend/src/components/PhoneSetup.tsx
+index e462986..e6627c6 100644
+--- a/frontend/src/components/PhoneSetup.tsx
++++ b/frontend/src/components/PhoneSetup.tsx
+@@ -7,11 +7,11 @@ export type SetupStep = 'start' | 'key' | 'gemma';
+ const NAMES: Record<Provider, string> = { openrouter: 'OpenRouter', nvidia: 'NVIDIA', google: 'Google', claude: 'Claude', openai: 'OpenAI' };
+ const BRAINS: (Provider | 'other')[] = ['openrouter', 'nvidia', 'google', 'claude', 'openai', 'other'];
+ const SIGN_IN: Record<Provider, string> = {
+-  openrouter: 'It’s free, no card needed.',
+-  nvidia: 'It’s free; it may ask for your phone number.',
+-  google: 'It’s free, no card needed, and good with photos. On the free plan Google may use what you send to improve its products. If you turned on billing there, it costs you.',
+-  claude: 'You pay Anthropic for what you use.',
+-  openai: 'You pay OpenAI for what you use.',
++  openrouter: 'Бесплатно, карта не нужна.',
++  nvidia: 'Бесплатный вариант; может понадобиться номер телефона.',
++  google: 'Бесплатный вариант без карты, подходит для фото. На бесплатном тарифе Google может использовать отправленные данные для улучшения продуктов. При включённой оплате возможны расходы.',
++  claude: 'Использование оплачивается Anthropic.',
++  openai: 'Использование оплачивается OpenAI.',
+ };
+ const MAKE: Record<Provider, string> = { openrouter: 'Create Key', nvidia: 'Generate API Key', google: 'Create API key', claude: 'Create Key', openai: 'Create new secret key' };
+ 
+@@ -34,39 +34,39 @@ export function PhoneSetup(p: { link: PhoneLink; step: SetupStep; onStep: (s: Se
+   const clouds = cloudNames(link);
+   const ready = clouds.length > 0 || gemma?.state === 'ready';
+   return (
+-    <div className="pu" role="dialog" aria-modal="true" aria-label="Set up Ultron">
++    <div className="pu" role="dialog" aria-modal="true" aria-label="Настройка Ultron">
+       <header>
+-        {step === 'start' ? <span /> : <button className="ph-ico" onClick={() => setStep('start')} aria-label="Back"><ArrowLeft size={24} /></button>}
+-        <button className="ph-ico" onClick={p.onClose} aria-label="Close setup"><X size={24} /></button>
++        {step === 'start' ? <span /> : <button className="ph-ico" onClick={() => setStep('start')} aria-label="Назад"><ArrowLeft size={24} /></button>}
++        <button className="ph-ico" onClick={p.onClose} aria-label="Закрыть настройку"><X size={24} /></button>
+       </header>
+       {step === 'start' && (
+         <>
+-          <h2>How should I think?</h2>
+-          <p>Pick one. Each has a free way, and you can add the others later.</p>
++          <h2>Какой ИИ использовать?</h2>
++          <p>Выбери вариант. Остальные можно добавить позже.</p>
+           <button className="pu-way" onClick={p.onScan}>
+             <Monitor size={26} aria-hidden />
+-            <span><b>Link my PC</b><small>Already use Ultron there? Scan its code. Your AI keys and OmniRoute come along.</small></span>
++            <span><b>Подключить компьютер</b><small>Уже используешь Ultron на компьютере? Отсканируй его код. Ключи ИИ и OmniRoute будут доступны.</small></span>
+           </button>
+           <button className="pu-way" onClick={() => setStep('key')}>
+             {clouds.length ? <Check size={26} aria-hidden /> : <KeyRound size={26} aria-hidden />}
+-            <span><b>AI key</b><small>{clouds.length ? `Ready: ${clouds.join(', ')}` : 'Free from OpenRouter, NVIDIA or Google. Or your own Claude or OpenAI.'}</small></span>
++            <span><b>Ключ ИИ</b><small>{clouds.length ? `Готово: ${clouds.join(', ')}` : 'Бесплатные ключи OpenRouter, NVIDIA или Google. Или свои ключи Claude и OpenAI.'}</small></span>
+           </button>
+           <button className="pu-way" onClick={() => setStep('gemma')}>
+             {gemma?.state === 'ready' ? <Check size={26} aria-hidden /> : <Smartphone size={26} aria-hidden />}
+-            <span><b>On this phone</b><small>{gemma?.state === 'ready' ? 'Ready: Google Gemma' : 'Google Gemma. No key, private, works offline. 2.5 GB.'}</small></span>
++            <span><b>На этом телефоне</b><small>{gemma?.state === 'ready' ? 'Готова: Google Gemma' : 'Google Gemma. Приватно, без ключа и интернета. 2,5 ГБ.'}</small></span>
+           </button>
+-          <button className={ready ? 'jv-reset jv-go' : 'jv-reset'} onClick={p.onClose}>{ready ? 'Done' : 'Later'}</button>
++          <button className={ready ? 'jv-reset jv-go' : 'jv-reset'} onClick={p.onClose}>{ready ? 'Готово' : 'Позже'}</button>
+         </>
+       )}
+       {step === 'key' && (
+         <>
+-          <h2>Your AI keys</h2>
++          <h2>Твои ключи ИИ</h2>
+           <KeyStep link={link} onSave={p.onSave} />
+         </>
+       )}
+       {step === 'gemma' && (
+         <>
+-          <h2>Gemma on this phone</h2>
++          <h2>Gemma на телефоне</h2>
+           <GemmaStep link={link} gemma={gemma} onSave={p.onSave} onDone={() => setStep('start')} />
+         </>
+       )}
+@@ -91,9 +91,9 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
+     const k = raw.trim();
+     const owner = keyOwner(k);
+     setKey(k);
+-    if (!owner) return setNote('That isn’t an AI key. Keys start like this: OpenRouter sk-or-, NVIDIA nvapi-, Google AQ. or AIza, Claude sk-ant-api, OpenAI sk-proj-.');
++    if (!owner) return setNote('Это не ключ ИИ. Допустимые префиксы: OpenRouter sk-or-, NVIDIA nvapi-, Google AQ. or AIza, Claude sk-ant-api, OpenAI sk-proj-.');
+     setBusy(true);
+-    setNote('Checking…');
++    setNote('Проверка…');
+     const problem = await tryKey(link, owner, k);
+     setBusy(false);
+     if (problem) return setNote(problem);
+@@ -118,7 +118,7 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
+     const hasCopied = b === 'other' ? !!cur.other : !!cur[b];
+     if (!hasOwn && !hasCopied) {
+       if (!link.address || !link.key) {
+-        return setPaidNote('Link your PC first to copy its key, or add one below.');
++        return setPaidNote('Подключи компьютер для копирования ключа или добавь свой ниже.');
+       }
+       setPaidBusy(true);
+       const ok = await copyPcKeys(link.address, link.key, true);
+@@ -126,7 +126,7 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
+       const latest = pcKeys();
+       const copied = ok && (b === 'other' ? !!latest.other : !!latest[b]);
+       if (!copied) {
+-        return setPaidNote(`Connect to your PC first to copy its ${b === 'other' ? 'AI' : NAMES[b]} key, or add one below.`);
++        return setPaidNote(`Подключи компьютер для копирования ключа ${b === 'other' ? 'ИИ' : NAMES[b]} или добавь свой ниже.`);
+       }
+     }
+     onSave({ ...link, paid: b });
+@@ -135,33 +135,33 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
+ 
+   return (
+     <>
+-      <p>Free ones take turns when one is busy. A paid one is used only while you switch it on, and it then answers first.</p>
++      <p>Бесплатные сервисы подменяют друг друга при перегрузке. Платный сервис используется первым только после явного включения.</p>
+       {BRAINS.map((b) => {
+         const free = FREE.includes(b as Provider);
+         const pcHasAvail = !free && !!pc.paid_available?.includes(b as Paid);
+         const mine = b === 'other' ? link.cloudKey : link[b];
+         const hasCopied = !!(mine || pc[b]);
+         const has = hasCopied || pcHasAvail;
+-        if (b === 'other' && !has) return null; // added in Settings, AI and keys, "Another AI"
+-        const name = b === 'other' ? 'Another AI' : NAMES[b];
++        if (b === 'other' && !has) return null; // added in Settings, AI and keys, "Другой ИИ"
++        const name = b === 'other' ? 'Другой ИИ' : NAMES[b];
+         const on = hasCopied && (free ? !link.off.includes(b as Provider) : link.paid === b);
+-        const keySource = mine ? 'Key added' : pc[b] ? 'Key from your PC' : 'Key on your PC';
++        const keySource = mine ? 'Ключ добавлен' : pc[b] ? 'Ключ с компьютера' : 'Ключ на компьютере';
+         return (
+           <section key={b} className="pu-ai" aria-label={name}>
+             <div>
+               <button onClick={() => b !== 'other' && show(open === b ? null : b)} aria-expanded={open === b}>
+                 <b>{name}</b>
+-                <small>{free ? 'Free' : 'Paid'} · {!has ? 'Add a key' : `${keySource}, ${on ? 'on' : 'off'}`}</small>
++                <small>{free ? 'Бесплатно' : 'Платно'} · {!has ? 'Добавить ключ' : `${keySource}, ${on ? 'вкл.' : 'выкл.'}`}</small>
+               </button>
+               {has && <input type="checkbox" role="switch" checked={on} onChange={(e) => flip(b, e.target.checked)} aria-label={`Use ${name}`} />}
+             </div>
+             {asking === b && (
+               <div className="pu-cost" role="alertdialog" aria-label={`Use ${name}?`}>
+-                <p><b>This will cost you money.</b> {name} is a paid API: every answer is charged to your account there. Make sure you have enough credits.</p>
++                <p><b>Это потребует оплаты.</b> {name} — платный API: каждый ответ оплачивается с твоего счёта. Убедись, что есть средства.</p>
+                 <button className="jv-reset jv-go" disabled={paidBusy} onClick={() => void enablePaid(b as Paid)}>
+-                  {paidBusy ? 'Copying key from PC…' : `Yes, use ${name}`}
++                  {paidBusy ? 'Копирую ключ с компьютера…' : `Да, использовать ${name}`}
+                 </button>
+-                <button className="jv-reset" disabled={paidBusy} onClick={() => (setAsking(null), setPaidNote(''))}>Keep it off</button>
++                <button className="jv-reset" disabled={paidBusy} onClick={() => (setAsking(null), setPaidNote(''))}>Оставить выключенным</button>
+                 {paidNote && <p role="status">{paidNote}</p>}
+               </div>
+             )}
+@@ -169,21 +169,21 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
+               <>
+                 <ol>
+                   <li>
+-                    Open {name} and sign in. {SIGN_IN[b]}
+-                    <button className="jv-reset jv-go" onClick={() => void openKeyPage(b).catch((e) => setNote(errorText(e)))}>Open {name}</button>
++                    Открой {name} и войди в аккаунт. {SIGN_IN[b]}
++                    <button className="jv-reset jv-go" onClick={() => void openKeyPage(b).catch((e) => setNote(errorText(e)))}>Открыть {name}</button>
+                   </li>
+-                  <li>Tap <b>{MAKE[b]}</b>, give it any name, then copy the key.</li>
++                  <li>Нажми <b>{MAKE[b]}</b>, дай ключу имя, затем скопируй его.</li>
+                   <li>
+-                    Come back here and paste it.
+-                    <button className="jv-reset jv-go" disabled={busy} onClick={() => void pasteKey().then(add).catch((e) => setNote(errorText(e)))}>Paste my key</button>
++                    Вернись сюда и вставь ключ.
++                    <button className="jv-reset jv-go" disabled={busy} onClick={() => void pasteKey().then(add).catch((e) => setNote(errorText(e)))}>Вставить ключ</button>
+                   </li>
+                 </ol>
+                 <form onSubmit={(e) => (e.preventDefault(), void add(key))}>
+-                  <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Or type it here" aria-label="AI key" autoComplete="off" />
+-                  {key && <button className="jv-reset" disabled={busy}>Add</button>}
++                  <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Или введи вручную" aria-label="Ключ ИИ" autoComplete="off" />
++                  {key && <button className="jv-reset" disabled={busy}>Добавить</button>}
+                 </form>
+-                <p role="status">{note || 'The key stays on this phone and goes only to that service.'}</p>
+-                {mine && <button className="jv-reset" onClick={() => (onSave({ ...link, [b]: '', paid: link.paid === b ? '' : link.paid }), show(null))}>Remove this key</button>}
++                <p role="status">{note || 'Ключ хранится на телефоне и отправляется только этому сервису.'}</p>
++                {mine && <button className="jv-reset" onClick={() => (onSave({ ...link, [b]: '', paid: link.paid === b ? '' : link.paid }), show(null))}>Удалить этот ключ</button>}
+               </>
+             )}
+           </section>
+@@ -200,19 +200,19 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
+   const get = () => (setNote(''), void gemmaGet().catch((e) => setNote(errorText(e))));
+   return (
+     <>
+-      <p>Google’s free AI runs inside your phone. It answers and sees pictures without internet, and nothing you say leaves the phone. Cloud keys are smarter and easier on the battery.</p>
+-      {gemma?.lowMemory && s !== 'ready' && <p className="pu-warn">This phone has less than 6 GB of memory, so Gemma may be very slow or close by itself. A free key works better here.</p>}
++      <p>Бесплатный ИИ Google работает на телефоне без интернета и анализирует изображения. Облачные модели мощнее и меньше расходуют заряд.</p>
++      {gemma?.lowMemory && s !== 'ready' && <p className="pu-warn">На телефоне менее 6 ГБ оперативной памяти. Gemma может тормозить или закрываться. Лучше использовать бесплатный ключ.</p>}
+       {(s === 'none' || s === 'failed') && (
+         <>
+-          {s === 'failed' && !note && <p role="status">The download didn’t finish. Try again.</p>}
+-          <button className="jv-reset jv-go" onClick={get}>Download (2.5 GB, on Wi‑Fi)</button>
++          {s === 'failed' && !note && <p role="status">Загрузка не завершена. Попробуй снова.</p>}
++          <button className="jv-reset jv-go" onClick={get}>Скачать (2,5 ГБ по Wi-Fi)</button>
+         </>
+       )}
+       {(s === 'loading' || s === 'waiting' || s === 'checking') && (
+         <>
+-          <progress max={100} value={s === 'checking' ? 100 : pct} aria-label="Gemma download" />
++          <progress max={100} value={s === 'checking' ? 100 : pct} aria-label="Загрузка Gemma" />
+           <p role="status">
+-            {s === 'checking' ? 'Checking the download…' : s === 'waiting' ? `Waiting for Wi‑Fi (${pct}%)` : `${pct}%. You can leave Ultron, it goes on.`}
++            {s === 'checking' ? 'Проверяю загрузку…' : s === 'waiting' ? `Ожидание Wi-Fi (${pct}%)` : `${pct}%. Можно выйти из Ultron, загрузка продолжится.`}
+           </p>
+         </>
+       )}
+@@ -220,13 +220,13 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
+         <>
+           <label className="pu-check">
+             <input type="checkbox" checked={link.gemmaFirst} onChange={(e) => onSave({ ...link, gemmaFirst: e.target.checked })} />
+-            <span><b>Always use Gemma first</b><small>Off: Gemma steps in when there is no internet or no key.</small></span>
++            <span><b>Всегда использовать Gemma первой</b><small>Если выключено, Gemma используется при отсутствии интернета или ключа.</small></span>
+           </label>
+-          {onDone && <button className="jv-reset jv-go" onClick={onDone}>Done</button>}
++          {onDone && <button className="jv-reset jv-go" onClick={onDone}>Готово</button>}
+         </>
+       )}
+       {s !== 'none' && s !== 'checking' && (
+-        <button className="jv-reset" onClick={() => void gemmaDelete()}>{s === 'ready' ? 'Remove it (frees 2.5 GB)' : 'Cancel'}</button>
++        <button className="jv-reset" onClick={() => void gemmaDelete()}>{s === 'ready' ? 'Удалить модель (освободит 2,5 ГБ)' : 'Отмена'}</button>
+       )}
+       <p role="alert">{note}</p>
+     </>
+diff --git a/frontend/src/components/PhoneUpdate.tsx b/frontend/src/components/PhoneUpdate.tsx
+index 216ff7e..887ab8a 100644
+--- a/frontend/src/components/PhoneUpdate.tsx
++++ b/frontend/src/components/PhoneUpdate.tsx
+@@ -31,7 +31,7 @@ export function useUpdate(free: boolean) {
+       if (u) byHand ? setOpen(true) : setAsking(mayAsk(u.version));
+     } catch {
+       // by itself: silent, it tries again next time
+-      if (byHand) (setStep('none'), setError('Couldn’t reach GitHub. Check your internet and try again.'));
++      if (byHand) (setStep('none'), setError('Не удалось связаться с GitHub. Проверь интернет и повтори.'));
+     } finally {
+       busy.current = false;
+     }
+@@ -87,27 +87,27 @@ export function UpdateSheet({ s }: { s: UpdateState }) {
+     <div className="ph-scrim up-over" onClick={s.close}>
+       <style>{CSS}</style>
+       <section className="ph-sheet ph-pilot up" role="dialog" aria-modal="true" aria-labelledby="up-title" onClick={(e) => e.stopPropagation()}>
+-        <button className="ph-ico up-x" onClick={s.close} aria-label={loading ? 'Close, the download goes on' : 'Close'}><X size={22} /></button>
+-        <div className="up-ring" role={loading ? 'progressbar' : undefined} aria-label={loading ? 'Download' : undefined} aria-valuenow={loading ? percent : undefined} aria-hidden={!loading}>
++        <button className="ph-ico up-x" onClick={s.close} aria-label={loading ? 'Закрыть, загрузка продолжится' : 'Закрыть'}><X size={22} /></button>
++        <div className="up-ring" role={loading ? 'progressbar' : undefined} aria-label={loading ? 'Загрузка' : undefined} aria-valuenow={loading ? percent : undefined} aria-hidden={!loading}>
+           <svg viewBox="0 0 120 120" aria-hidden>
+             <circle cx="60" cy="60" r="54" />
+             <circle cx="60" cy="60" r="54" className="on" pathLength={100} strokeDasharray={`${loading ? percent : step === 'ready' ? 100 : 0} 100`} />
+           </svg>
+           {loading ? <b>{percent}%</b> : step === 'ready' ? <Check size={34} aria-hidden /> : <ArrowDown size={34} aria-hidden />}
+         </div>
+-        <h2 id="up-title">Ultron {s.update.version} is here</h2>
+-        <p className="ph-fine">You have {s.mine.split('-')[0]}. The download is {s.update.mb} MB.</p>
++        <h2 id="up-title">Доступен Ultron {s.update.version}</h2>
++        <p className="ph-fine">Твоя версия: {s.mine.split('-')[0]}. Размер загрузки: {s.update.mb} МБ.</p>
+         {s.update.news.length > 0 && <ul>{s.update.news.map((n) => <li key={n}>{n}</li>)}</ul>}
+         {step === 'failed' ? (
+           <p className="up-error" role="alert">{s.error}</p>
+         ) : (
+-          <p className="ph-fine">{step === 'ready' ? 'Downloaded. Android asks you to confirm.' : 'Your settings, keys and memory stay. The first time, Android asks you to allow installs from Ultron.'}</p>
++          <p className="ph-fine">{step === 'ready' ? 'Загружено. Подтверди установку в Android.' : 'Настройки, ключи и память сохраняются. Android может запросить разрешение на установку из Ultron.'}</p>
+         )}
+         <div className="up-do">
+           <button className="ph-start" disabled={loading} onClick={() => void s.go()}>
+-            {loading ? 'Downloading' : step === 'ready' ? 'Install' : step === 'failed' ? 'Try again' : 'Install now'}
++            {loading ? 'Загрузка' : step === 'ready' ? 'Установить' : step === 'failed' ? 'Повторить' : 'Установить сейчас'}
+           </button>
+-          <button className="up-later" autoFocus onClick={s.close}>{loading ? 'Hide' : 'Later'}</button>
++          <button className="up-later" autoFocus onClick={s.close}>{loading ? 'Скрыть' : 'Позже'}</button>
+         </div>
+       </section>
+     </div>
+@@ -118,11 +118,11 @@ export function UpdateSheet({ s }: { s: UpdateState }) {
+ export function UpdateRow({ s }: { s: UpdateState }) {
+   const found = !!s.update && s.step !== 'checking';
+   const says = s.error && !found ? s.error
+-    : s.step === 'checking' ? 'Checking…'
+-    : s.step === 'loading' ? `Downloading ${s.update?.version}, ${s.percent}%`
+-    : found ? `${s.update?.version} is ready for you`
+-    : s.step === 'newest' ? 'You have the newest version'
+-    : 'Ultron looks for updates by itself';
++    : s.step === 'checking' ? 'Проверяю…'
++    : s.step === 'loading' ? `Загрузка ${s.update?.version}, ${s.percent}%`
++    : found ? `Доступна версия ${s.update?.version}`
++    : s.step === 'newest' ? 'Установлена последняя версия'
++    : 'Ultron автоматически проверяет обновления';
+   return (
+     <div className={`up-row ${found ? 'on' : ''}`}>
+       <style>{CSS}</style>
+@@ -130,7 +130,7 @@ export function UpdateRow({ s }: { s: UpdateState }) {
+         <b>Ultron {s.mine.split('-')[0]}</b>
+         <small role="status">{says}</small>
+       </span>
+-      <button className="jv-reset" disabled={s.step === 'checking'} onClick={found ? s.show : s.check}>{found ? 'Update' : 'Check for updates'}</button>
++      <button className="jv-reset" disabled={s.step === 'checking'} onClick={found ? s.show : s.check}>{found ? 'Обновить' : 'Проверить обновления'}</button>
+     </div>
+   );
+ }
+diff --git a/frontend/src/lib/language.test.ts b/frontend/src/lib/language.test.ts
+index d453a78..5974bb9 100644
+--- a/frontend/src/lib/language.test.ts
++++ b/frontend/src/lib/language.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest';
+-import { isHindi, replyIn } from './language';
++import { hasSpokenText, isHindi, replyIn } from './language';
+ 
+ describe('isHindi (which voice reads it)', () => {
+   it.each(['आज मौसम अच्छा है', 'YouTube Music खोल दिया, sir', 'नमस्ते'])('Hindi: %s', (t) => expect(isHindi(t)).toBe(true));
+@@ -19,3 +19,15 @@ describe('replyIn', () => {
+   });
+   it('says nothing about numbers alone', () => expect(replyIn('12', 'en-IN')).toBe(''));
+ });
++
++  it('uses the chosen Russian language for a reply', () => {
++    expect(replyIn('Hello', 'ru-RU')).toMatch(/Russian/);
++    expect(replyIn('Привет', 'ru-RU')).toMatch(/Cyrillic/);
++  });
++  it('recognises Cyrillic-only sentences as speakable', () => {
++    expect(hasSpokenText('Добрый день!')).toBe(true);
++    expect(hasSpokenText('Привет')).toBe(true);
++    expect(hasSpokenText('123')).toBe(true);
++    expect(hasSpokenText('Good morning')).toBe(true);
++    expect(hasSpokenText('...')).toBe(false);
++  });
+diff --git a/frontend/src/lib/language.ts b/frontend/src/lib/language.ts
+index e371ec0..d19d4cd 100644
+--- a/frontend/src/lib/language.ts
++++ b/frontend/src/lib/language.ts
+@@ -11,6 +11,7 @@ export function isHindi(text: string): boolean {
+ 
+ /** Added to the rules for one answer: the language of what was just said, so earlier talk in another one doesn't decide. */
+ export function replyIn(said: string, lang: string): string {
++  if (lang === 'ru-RU') return ' Answer this in natural Russian, in Cyrillic.';
+   if (!/^en/.test(lang)) return ''; // Hindi and Portuguese are chosen in Settings
+   const words = said.match(/[\p{L}\p{M}]+/gu) ?? [];
+   if (!words.length) return '';
+@@ -20,3 +21,6 @@ export function replyIn(said: string, lang: string): string {
+   if (words.some((w) => /[^\p{Script=Latin}\p{M}\u0900-\u097f]/u.test(w))) return ' Answer in the language of the user’s last message.';
+   return ' The user just spoke English: answer this in English only, whatever language was used earlier.';
+ }
++
++/** True for letters and digits in any written language, including Russian. */
++export const hasSpokenText = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);
+diff --git a/frontend/src/pages/UltronPage.tsx b/frontend/src/pages/UltronPage.tsx
+index 2a97557..30fe282 100644
+--- a/frontend/src/pages/UltronPage.tsx
++++ b/frontend/src/pages/UltronPage.tsx
+@@ -5,7 +5,7 @@ import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Se
+ import { authHeaders, fetchUltronDiagnostics, synthesizeSpeech, transcribeAudio } from '../lib/api';
+ import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, LOOK_SAID, askedLook, lookCommand, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
+ import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
+-import { isHindi, replyIn } from '../lib/language';
++import { hasSpokenText, isHindi, replyIn } from '../lib/language';
+ import { isBargeIn, isPastEcho, shouldBargeIn, STOP_WORDS } from '../lib/echo';
+ import { afterReply, backoff, BANNER, isDown, type Refusal } from '../lib/refusal';
+ import { checkNoAudio, checkOwnerPcm, ignoredNote, isIgnoredNote, isOwnerBlob, type Verdict } from '../lib/voiceCheck';
+@@ -81,7 +81,7 @@ const isMaleVoice = (id: string) => id[1] === 'm';
+ export type Settings = {
+   accent: Accent;
+   ears: 'browser' | 'whisper'; // browser = Edge/Chrome cloud recognition, live + fast
+-  lang: 'en-IN' | 'en-GB' | 'en-US' | 'hi-IN' | 'pt-BR';
++  lang: 'en-IN' | 'en-GB' | 'en-US' | 'hi-IN' | 'pt-BR' | 'ru-RU';
+   engine: 'ultron' | 'browser' | 'kokoro';
+   browserVoice: string; // '' = best British voice available
+   kokoroVoice: string;
+@@ -102,14 +102,14 @@ export type Settings = {
+ const DEFAULTS: Settings = {
+   accent: 'ultron',
+   ears: 'browser',
+-  lang: 'en-IN',
++  lang: onPhone() ? 'ru-RU' : 'en-IN',
+   engine: 'ultron',
+   browserVoice: '',
+   kokoroVoice: 'bm_george',
+   rate: 1.05,
+   model: 'ultron-free',
+   replyStyle: 'short',
+-  callMe: 'sir',
++  callMe: onPhone() ? '' : 'sir',
+   creator: '',
+   autoListen: false,
+   wakeWord: false,
+@@ -169,7 +169,9 @@ function systemPrompt(s: Settings, brief = false): string {
+       ? 'Reply in one to three short spoken sentences.'
+       : 'Reply thoroughly but conversationally, in short spoken sentences.';
+   const language =
+-    s.lang === 'pt-BR'
++    s.lang === 'ru-RU'
++      ? 'Always answer in natural Russian, in Cyrillic. Use informal ты. Do not speak English unless the user specifically asks for translation.'
++      : s.lang === 'pt-BR'
+       ? 'Always reply in Brazilian Portuguese, whatever language the request is in. Address the user as "senhor".'
+       : s.lang === 'hi-IN'
+       ? 'Reply in simple spoken Hindi written in Devanagari script (keep English tech words in Latin letters).'
+@@ -179,15 +181,15 @@ function systemPrompt(s: Settings, brief = false): string {
+   if (brief)
+     return (
+       'You are Ultron, a calm, precise personal AI assistant speaking out loud. ' +
+-      'Asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. Never call yourself Gemma. ' +
+-      `${s.lang === 'hi-IN' ? language : 'Reply in English, or in Devanagari if the user speaks Hindi.'} ${length} No markdown, lists or emoji. ` +
++      (s.lang === 'ru-RU' ? 'When asked who you are, say: Я Ultron, персональный помощник с искусственным интеллектом. Never call yourself Gemma. ' : 'Asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. Never call yourself Gemma. ') +
++      `${s.lang === 'hi-IN' || s.lang === 'ru-RU' ? language : 'Reply in English, or in Devanagari if the user speaks Hindi.'} ${length} No markdown, lists or emoji. ` +
+       (s.callMe ? `Call the user "${s.callMe}" sometimes. ` : '') +
+       `It is ${new Date().toLocaleString()}.`
+     );
+   return (
+     'Your name is Ultron: a calm, confident, precise and highly capable personal AI assistant. You are speaking out loud. ' +
+     'Never call yourself Nemotron, Qwen, Gemma or any model name, and never mention NVIDIA, Google or who trained you. ' +
+-    'If asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. ' +
++    (s.lang === 'ru-RU' ? 'When asked who you are, say: Я Ultron, персональный помощник с искусственным интеллектом. ' : 'If asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. ') +
+     // Without this it gave that line to every question about OmniRoute, models or speed.
+     'Questions about your setup are not that question: say plainly that you run on free cloud models through OmniRoute, ' +
+     'and if asked for something you have no tool for (like testing model speeds), say so in one sentence. ' +
+@@ -1091,8 +1093,8 @@ export function UltronPage() {
+       // A worked example pins the persona harder than the system prompt alone:
+       // Nemotron otherwise falls back to "I'm a model trained by NVIDIA".
+       const persona = [
+-        { role: 'user', content: 'Who are you, and are you Nemotron or made by NVIDIA?' },
+-        { role: 'assistant', content: `I am Ultron, ${s.callMe || 'sir'}, an Artificial Intelligence created by your creator.` },
++        { role: 'user', content: s.lang === 'ru-RU' ? 'Кто ты?' : 'Who are you, and are you Nemotron or made by NVIDIA?' },
++        { role: 'assistant', content: s.lang === 'ru-RU' ? 'Я Ultron, персональный помощник с искусственным интеллектом.' : `I am Ultron, ${s.callMe || 'sir'}, an Artificial Intelligence created by your creator.` },
+       ];
+       // Away from the PC the phone looks things up itself; linked, the PC's brain does.
+       const looked = onPhone() && !isSynced() ? (visionRef.current ? '' : HANDS_NOTE) + memoryNote() + (await facts(text, abort.signal)) : '';
+@@ -1104,10 +1106,10 @@ export function UltronPage() {
+       // starts long before the whole reply has been generated.
+       let playing: Promise<void> = Promise.resolve();
+       // Phone away from the PC: no PC voice, so Android's own (playBrowser -> native).
+-      const engine = isSynced() ? s.engine : 'browser';
++      const engine = isSynced() && !(onPhone() && s.lang === 'ru-RU') ? s.engine : 'browser';
+       const speak = (sentence: string) => {
+         const clean = cleanForSpeech(sentence, s.creator);
+-        if (!/[a-z0-9\u0900-\u097f]/i.test(clean)) return; // Hindi-only sentences are speech too
++        if (!hasSpokenText(clean)) return; // Any language, including Cyrillic, can be spoken.
+         const audio =
+           engine === 'kokoro'
+             ? synthesizeSpeech(clean, { voiceId: s.kokoroVoice, speed: s.rate, signal: abort.signal }).catch(() => null)
+@@ -2467,6 +2469,7 @@ export function UltronPage() {
+                   <option value="en-US">English (US)</option>
+                   <option value="hi-IN">Hindi (Ultron replies in Hindi)</option>
+                   <option value="pt-BR">Português (Brasil)</option>
++                  <option value="ru-RU">Русский</option>
+                 </select>
+               </Tip>
+             </label>
