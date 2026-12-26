@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -33,26 +33,26 @@ jobs:
           npm ci --no-audit --no-fund
           npm test
           npm run build:tauri
-      - name: Install official Android toolchain
+      - name: Use official runner Android toolchain
         run: |
           rustup target add aarch64-linux-android
-          SDK="$RUNNER_TEMP/android-sdk"
-          mkdir -p "$SDK/platforms" "$SDK/build-tools" "$SDK/ndk" "$RUNNER_TEMP/sdk-downloads"
-          cd "$RUNNER_TEMP/sdk-downloads"
-          get() { curl --fail --location --retry 2 "https://dl.google.com/android/repository/$1" -o "$1" && echo "$2  $1" | sha1sum -c -; }
-          get platform-37.0_r02.zip ed8ebf7f8822a4de5686d427f237d2fa30ff7410
-          get build-tools_r37_linux.zip 70954e99f4c3d9d46ee70fa32624672fe7cd6ebe
-          get android-ndk-r27-linux.zip 5e5cd517bdb98d7e0faf2c494a3041291e71bdcc
-          get platform-tools_r37.0.4-linux.zip ea47cb02c83c6194957d618fe62c3d68bccd7f38
-          unzip -q platform-37.0_r02.zip -d "$SDK/platforms"
-          unzip -q build-tools_r37_linux.zip -d "$SDK/build-tools"
-          mv "$SDK/build-tools/android-37.0" "$SDK/build-tools/37.0.0"
-          unzip -q android-ndk-r27-linux.zip -d "$SDK/ndk"
-          mv "$SDK/ndk/android-ndk-r27" "$SDK/ndk/27.0.12077973"
-          unzip -q platform-tools_r37.0.4-linux.zip -d "$SDK"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "Checking SDK: $SDK"
+          test -d "$SDK/platforms/android-37.0"
+          test -x "$SDK/build-tools/36.0.0/aapt"
+          test -x "$SDK/build-tools/37.0.0/aapt"
+          test -d "$SDK/licenses"
+          NDK="$SDK/ndk/27.0.12077973"
+          if [ ! -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" ]; then
+            cd "$RUNNER_TEMP"
+            curl --fail --location --retry 2 https://dl.google.com/android/repository/android-ndk-r27-linux.zip -o android-ndk-r27-linux.zip
+            echo '5e5cd517bdb98d7e0faf2c494a3041291e71bdcc  android-ndk-r27-linux.zip' | sha1sum -c -
+            unzip -q android-ndk-r27-linux.zip -d "$SDK/ndk"
+            mv "$SDK/ndk/android-ndk-r27" "$NDK"
+          fi
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "NDK_HOME=$SDK/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$NDK" >> "$GITHUB_ENV"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
       - name: Android ARM64 release build
         working-directory: upstream/android
