@@ -1,0 +1,60 @@
+name: Ultron RU Android test build
+on:
+  push:
+    branches: [ultron-ru-test]
+    paths:
+      - '.github/workflows/ultron-ru-build.yml'
+      - 'OpenUltron-1.0.7-ru.patch'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch pinned upstream and apply translation
+        run: |
+          git clone --depth 1 --branch android-v1.0.7-test https://github.com/codeWithNitish01/OpenUltron.git upstream
+          test "$(git -C upstream rev-parse HEAD)" = 'e20a86fe81478089f0262d0e3a950b646cce4772'
+          git -C upstream apply --check "$GITHUB_WORKSPACE/OpenUltron-1.0.7-ru.patch"
+          git -C upstream apply "$GITHUB_WORKSPACE/OpenUltron-1.0.7-ru.patch"
+      - name: Build and verify frontend
+        working-directory: upstream/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build:tauri
+      - name: Install official Android toolchain
+        run: |
+          rustup target add aarch64-linux-android
+          sdkmanager --install 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.0.12077973'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      - name: Android ARM64 release build
+        working-directory: upstream/android
+        run: ../frontend/node_modules/.bin/tauri android build --apk --target aarch64
+      - name: Verify package identity prior to signing
+        run: |
+          APK=$(find upstream/android/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' | head -n1)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" > apk-info.txt
+          grep -q "package: name='com.ultron.phone.ru'" apk-info.txt
+          grep -q "native-code: 'arm64-v8a'" apk-info.txt
+          sha256sum "$APK" > apk-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ultron-RU-arm64-unsigned
+          path: |
+            upstream/android/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+            apk-info.txt
+            apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 1
